@@ -1,0 +1,27 @@
+{
+    "terminal.integrated.env.windows": {
+        "PATH": "C:/nxp/MCUXpressoIDE_25.6.136/ide/tools/bin;C:/nxp/MCUXpressoIDE_25.6.136/ide/buildtools/bin;C:/gcc-arm/bin;C:/gcc-arm/buildtools/bin;C:/Users/caicx/.mcuxpressotools/ninja;${env:PATH}"
+    },
+    "files.associations": {
+        "*.json": "jsonc",
+        "*.ldt": "linkerscript",
+        "*.Makefile": "makefile",
+        "*.mk": "makefile",
+        "board.h": "c",
+        "stdbool.h": "c"
+    },
+    "makefile.makePath": "C:/nxp/MCUXpressoIDE_25.6.136/ide/buildtools/bin/make.exe",
+    "makefile.configurations": [
+        {
+            "name": "Default",
+            "makeDirectory": "./Debug"
+        }
+    ],
+    "C_Cpp.default.intelliSenseMode": "gcc-arm",
+    "mcu-debug.rtos-views.showRTOS": true,
+    "cortex-debug.variableUseNaturalFormat": false,
+    "C_Cpp.files.exclude": {
+        "**/Debug": true,
+        "**/Release": true
+    }
+}

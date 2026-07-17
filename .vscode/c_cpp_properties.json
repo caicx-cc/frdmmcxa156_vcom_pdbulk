@@ -1,0 +1,35 @@
+{
+    "configurations": [
+        {
+            "name": "arm-gcc",
+            "includePath": [
+                "${workspaceFolder}/**",
+                "${workspaceFolder}/freertos/freertos-kernel/portable/GCC/ARM_CM33_NTZ/non_secure"
+            ],
+            "defines": [
+                "__GNUC__",
+                "DEBUG",
+                "__REDLIB__",
+                "CPU_MCXA156VLL",
+                "CPU_MCXA156VLL_cm33",
+                "MCXA156_SERIES",
+                "MCUXPRESSO_SDK",
+                "MCUX_META_BUILD",
+                "__MCUXPRESSO",
+                "__USE_CMSIS",
+                "SDK_DEBUGCONSOLE=1",
+                "SDK_DEBUGCONSOLE_UART",
+                "PRINTF_FLOAT_ENABLE=0",
+                "CR_INTEGER_PRINTF",
+                "SDK_OS_FREE_RTOS",
+                "USE_RTOS=1"
+            ],
+            "compilerPath": "C:/nxp/MCUXpressoIDE_25.6.136/ide/tools/bin/arm-none-eabi-gcc.exe",
+            "cStandard": "gnu17",
+            "cppStandard": "${default}",
+            "intelliSenseMode": "gcc-arm",
+            "compileCommands": "${workspaceFolder}/Debug/compile_commands.json"
+        }
+    ],
+    "version": 4
+}

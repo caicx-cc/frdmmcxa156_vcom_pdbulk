@@ -1,0 +1,82 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Cortex Debug (JLink)",
+            "type": "cortex-debug",
+            "request": "launch",
+            // "executable": "./Debug/frdmmcxa156_freertos_hello.axf",
+            "executable": "./Debug/${workspaceFolderBasename}.axf",            
+            "cwd": "${workspaceFolder}",
+            "armToolchainPath": "C:/nxp/MCUXpressoIDE_25.6.136/ide/tools/bin",
+            "servertype": "jlink",
+            "showDevDebugOutput": "parsed",
+            "serverpath": "C:\\Program Files\\SEGGER\\JLink\\JLinkGDBServerCL.exe",
+            "interface": "swd",
+            "rtos": "FreeRTOS",
+            "device": "MCXA156VLL",
+            "runToEntryPoint": "main",
+            // Specify your SVD file here to view peripheral registers, e.g.:
+            // "svdFile": "${workspaceFolder}/MCXA156.svd",
+            "rttConfig": {
+                "enabled": true,
+                "address": "auto",
+                "decoders": [
+                    {
+                        "port": 0,
+                        "type": "console",
+                        "timestamp": false
+                    }
+                ]
+            },
+            "preLaunchTask": "build"
+        },
+        {
+            "name": "Cortex Attach (JLink)",
+            "type": "cortex-debug",
+            "request": "attach",
+            // "executable": "./Debug/frdmmcxa156_freertos_hello.axf",
+            "executable": "./Debug/${workspaceFolderBasename}.axf",
+            "cwd": "${workspaceFolder}",
+            "armToolchainPath": "C:/nxp/MCUXpressoIDE_25.6.136/ide/tools/bin",
+            "servertype": "jlink",
+            "showDevDebugOutput": "parsed",
+            "serverpath": "C:/Program Files/SEGGER/JLink/JlinkGDBServerCL.exe",
+            "interface": "swd",
+            "rtos": "FreeRTOS",
+            "device": "MCXA156VLL",
+            "rttConfig": {
+                "enabled": true,
+                "address": "auto",
+                "decoders": [
+                    {
+                        "port": 0,
+                        "timestamp": false,
+                        "type": "console"
+                    }
+                ]
+            }
+        },
+        {
+            "type": "cortex-debug",
+            "name": "LinkServer Keep-Alive (No Semihost)",
+            "request": "launch",
+            "servertype": "external",
+            "gdbTarget": "localhost:3333",
+            // 关联下面 tasks.json 中的标签
+            "preLaunchTask": "LinkServer: gdbserver keep-alive",
+            "cwd": "${workspaceFolder}",
+            // 请替换为您的实际可执行文件路径
+            "executable": "./Debug/frdmmcxa156_freertos_hello.axf",
+            // 请确保您的系统环境变量中配置了编译链路径，或直接写死绝对路径
+            "armToolchainPath": "C:/nxp/MCUXpressoIDE_25.6.136/ide/tools/bin",
+            "runToEntryPoint": "main",
+            "postLaunchCommands": [
+                // 如果需要支持 RTOS 感知，保持下面这行；不需要可整段删除
+                "file ./Debug/frdmmcxa156_freertos_hello.axf"
+            ],
+            // 请替换为您芯片对应的实际 SVD 文件路径，用于查看外设寄存器
+            "svdFile": "./MCXA156.xml"
+        }
+    ]
+}

@@ -1,0 +1,97 @@
+{
+    "version": "2.0.0",
+    "options": {
+        "env": {
+            // Environment path configuration for compile and build tools
+            "PATH": "C:/nxp/MCUXpressoIDE_25.6.136/ide/tools/bin;C:/nxp/MCUXpressoIDE_25.6.136/ide/buildtools/bin;C:/gcc-arm/bin;C:/gcc-arm/buildtools/bin;C:/Users/caicx/.mcuxpressotools/ninja;${env:PATH}"
+        }
+    },
+    "tasks": [
+        {
+            "label": "build",
+            "type": "shell",
+            "command": "time",
+            "args": [
+                "make",
+                "-s",
+                "-j",
+                "-C",
+                "Debug",
+                "all"
+            ],
+            "dependsOn": [
+                // "Generate compile_commands.json"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "clean",
+            "type": "shell",
+            "command": "make",
+            "args": [
+                "-C",
+                "Debug",
+                "clean"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "Generate compile_commands.json",
+            "type": "shell",
+            "options": {
+                "env": {
+                    "BUILD_DIR": "${workspaceFolder}/Debug"
+                }
+            },
+            "command": "make -n -B -C Debug all | busybox awk -f .vscode/gen_cc.awk > ${BUILD_DIR}/compile_commands.json",
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            }
+        },
+        {
+            "type": "shell",
+            "label": "LinkServer: gdbserver keep-alive",
+            // 关键：加入 --keep-alive 参数。请将 MCXN947:FRDM-MCXN947 替换为您实际的 芯片:板子 型号
+            //"command": "LinkServer gdbserver --keep-alive MCXN947:FRDM-MCXN947",
+            "command": "C:/nxp/LinkServer_26.6.137/LinkServer gdbserver --keep-alive MCXA156:FRDM-MCXA156",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            // 必须设置为后台运行，否则 VS Code 会一直等待该任务结束才开始调试
+            "isBackground": true,
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            // 告诉 VS Code 如何判断这个后台任务已经启动完毕（看到默认的 3333 端口就绪）
+            "problemMatcher": {
+                "pattern": {
+                    "regexp": "."
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": ".*",
+                    "endsPattern": "Listening on port 3333"
+                }
+            }
+        }
+    ]
+}
