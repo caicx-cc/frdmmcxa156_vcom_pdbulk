@@ -16,6 +16,9 @@
 #include "usb_device_ch9.h"
 #include "usb_device_descriptor.h"
 
+#include "usb_device_pd_bulk.h"
+#include "pd_bulk_app.h"
+
 #include "fsl_device_registers.h"
 #include "clock_config.h"
 #include "fsl_debug_console.h"
@@ -71,21 +74,24 @@ usb_status_t USB_DeviceCallback(usb_device_handle handle, uint32_t event, void *
  ******************************************************************************/
 /* Composite device structure. */
 usb_device_composite_struct_t g_composite;
-extern usb_device_class_struct_t g_UsbDeviceCdcVcomConfig[2];
+extern usb_device_class_struct_t g_UsbDeviceCdcVcomConfig[1];
+extern usb_device_class_struct_t g_UsbDevicePdBulkConfig;
 /* Application task handle. */
 static char const *s_appName = "app task";
 
-/* USB device class information */
-usb_device_class_config_struct_t g_CompositeClassConfig[2] = {{
-                                                                  USB_DeviceCdcVcomCallback,
-                                                                  (class_handle_t)NULL,
-                                                                  &g_UsbDeviceCdcVcomConfig[0],
-                                                              },
-                                                              {
-                                                                  USB_DeviceCdcVcomCallback,
-                                                                  (class_handle_t)NULL,
-                                                                  &g_UsbDeviceCdcVcomConfig[1],
-                                                              }};
+/* USB device class information: [0] VCOM1 (CDC), [1] pdbulk (vendor-specific) */
+usb_device_class_config_struct_t g_CompositeClassConfig[2] = {
+    {
+        USB_DeviceCdcVcomCallback,
+        (class_handle_t)NULL,
+        &g_UsbDeviceCdcVcomConfig[0],
+    },
+    {
+        USB_DevicePdBulkCallback,    /* pdbulk application callback */
+        (class_handle_t)NULL,
+        &g_UsbDevicePdBulkConfig,
+    }
+};
 
 /* USB device class configuration information */
 usb_device_class_config_list_struct_t g_UsbDeviceCompositeConfigList = {
@@ -176,6 +182,7 @@ usb_status_t USB_DeviceCallback(usb_device_handle handle, uint32_t event, void *
             {
                 g_composite.attach = 1;
                 USB_DeviceCdcVcomSetConfigure(g_composite.cdcVcom[0].cdcAcmHandle, *temp8);
+                USB_DevicePdBulkSetConfigure(g_composite.pdBulkHandle, *temp8);
                 g_composite.currentConfiguration = *temp8;
                 error                            = kStatus_USB_Success;
             }
@@ -206,17 +213,9 @@ usb_status_t USB_DeviceCallback(usb_device_handle handle, uint32_t event, void *
                         error                                                   = kStatus_USB_Success;
                     }
                 }
-                else if (interface == USB_CDC_VCOM_CIC_INTERFACE_INDEX_2)
+                else if (interface == PDBULK_INTERFACE_INDEX)
                 {
-                    if (alternateSetting < USB_CDC_VCOM_CIC_INTERFACE_2_ALTERNATE_COUNT)
-                    {
-                        g_composite.currentInterfaceAlternateSetting[interface] = alternateSetting;
-                        error                                                   = kStatus_USB_Success;
-                    }
-                }
-                else if (interface == USB_CDC_VCOM_DIC_INTERFACE_INDEX_2)
-                {
-                    if (alternateSetting < USB_CDC_VCOM_DIC_INTERFACE_2_ALTERNATE_COUNT)
+                    if (alternateSetting < PDBULK_INTERFACE_ALTERNATE_COUNT)
                     {
                         g_composite.currentInterfaceAlternateSetting[interface] = alternateSetting;
                         error                                                   = kStatus_USB_Success;
@@ -302,6 +301,7 @@ void USB_DeviceApplicationInit(void)
     {
         g_composite.cdcVcom[i].cdcAcmHandle = (class_handle_t)NULL;
     }
+    g_composite.pdBulkHandle = (class_handle_t)NULL;
     g_composite.deviceHandle = NULL;
 
     if (kStatus_USB_Success !=
@@ -318,7 +318,10 @@ void USB_DeviceApplicationInit(void)
         {
             g_composite.cdcVcom[i].cdcAcmHandle = g_UsbDeviceCompositeConfigList.config[i].classHandle;
         }
+        /* Store pdbulk class handle (config index 1 = second class) */
+        g_composite.pdBulkHandle = g_UsbDeviceCompositeConfigList.config[USB_DEVICE_CONFIG_CDC_ACM].classHandle;
         USB_DeviceCdcVcomInit(&g_composite);
+        USB_DevicePdBulkAppInit(&g_composite);
     }
 
     USB_DeviceIsrEnable();

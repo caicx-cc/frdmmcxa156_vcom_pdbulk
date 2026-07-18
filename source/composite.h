@@ -49,6 +49,7 @@ typedef struct _usb_device_composite_struct
 {
     usb_device_handle deviceHandle;                           /* USB device handle. */
     usb_cdc_vcom_struct_t cdcVcom[USB_DEVICE_CONFIG_CDC_ACM]; /* CDC virtual com device structure. */
+    class_handle_t pdBulkHandle;                              /* PD-Bulk class handle. */
     TaskHandle_t applicationTaskHandle;                       /* Application task handle. */
     TaskHandle_t deviceTaskHandle;                            /* USB device task handle. */
     uint8_t speed;  /* Speed of USB device. USB_SPEED_FULL/USB_SPEED_LOW/USB_SPEED_HIGH.                 */
@@ -104,4 +105,10 @@ extern usb_status_t USB_DeviceCdcVcomInit(usb_device_composite_struct_t *deviceC
  */
 extern void USB_DeviceCdcVcomTask(void);
 
+/* PD-Bulk application-level API (defined in pdbulk/pd_bulk_app.c) */
+extern usb_status_t USB_DevicePdBulkCallback(class_handle_t handle, uint32_t event, void *param);
+extern usb_status_t USB_DevicePdBulkSetConfigure(class_handle_t handle, uint8_t configure);
+extern usb_status_t USB_DevicePdBulkAppInit(usb_device_composite_struct_t *deviceComposite);
+
 #endif /* _USB_DEVICE_COMPOSITE_H_ */
+

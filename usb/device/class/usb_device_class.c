@@ -55,8 +55,12 @@
 #include "usb_device_dfu.h"
 #endif
 
-#if ((defined(USB_DEVICE_CONFIG_CCID)) && (USB_DEVICE_CONFIG_CCID > 0U))
+#if ((defined USB_DEVICE_CONFIG_CCID) && (USB_DEVICE_CONFIG_CCID > 0U))
 #include "usb_device_ccid.h"
+#endif
+
+#if ((defined(USB_DEVICE_CONFIG_PDBULK)) && (USB_DEVICE_CONFIG_PDBULK > 0U))
+#include "usb_device_pd_bulk.h"
 #endif
 
 /*******************************************************************************
@@ -121,6 +125,10 @@ static const usb_device_class_map_t s_UsbDeviceClassInterfaceMap[] = {
 
 #if ((defined USB_DEVICE_CONFIG_CCID) && (USB_DEVICE_CONFIG_CCID > 0U))
     {USB_DeviceCcidInit, USB_DeviceCcidDeinit, USB_DeviceCcidEvent, kUSB_DeviceClassTypeCcid},
+#endif
+
+#if ((defined(USB_DEVICE_CONFIG_PDBULK)) && (USB_DEVICE_CONFIG_PDBULK > 0U))
+    {USB_DevicePdBulkInit, USB_DevicePdBulkDeinit, USB_DevicePdBulkEvent, kUSB_DeviceClassTypePdBulk},
 #endif
 
     /* please make sure the following member is in the end of s_UsbDeviceClassInterfaceMap*/

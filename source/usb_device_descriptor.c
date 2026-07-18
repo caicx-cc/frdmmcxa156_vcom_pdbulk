@@ -13,6 +13,7 @@
 #include "usb_device_cdc_acm.h"
 
 #include "usb_device_descriptor.h"
+#include "usb_device_pd_bulk.h" /* for USB_DevicePdBulkSetSpeed() */
 
 /*******************************************************************************
  * Variables
@@ -79,74 +80,12 @@ usb_device_interface_list_t g_UsbDeviceCdcVcomInterfaceList[USB_DEVICE_CONFIGURA
     },
 };
 
-/* cdc virtual com 2 information */
-/* Define endpoint for communication class */
-usb_device_endpoint_struct_t g_cdcVcomCicEndpoints_2[USB_CDC_VCOM_CIC_ENDPOINT_COUNT_2] = {
-    {
-        USB_CDC_VCOM_CIC_INTERRUPT_IN_ENDPOINT_2 | (USB_IN << 7U),
-        USB_ENDPOINT_INTERRUPT,
-        FS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE_2,
-        FS_CDC_VCOM_INTERRUPT_IN_INTERVAL_2,
-    },
-};
+/* VCOM2 removed – replaced by pdbulk (pdbulk/ directory). */
 
-/* Define endpoint for data class */
-usb_device_endpoint_struct_t g_cdcVcomDicEndpoints_2[USB_CDC_VCOM_DIC_ENDPOINT_COUNT_2] = {
-    {
-        USB_CDC_VCOM_DIC_BULK_IN_ENDPOINT_2 | (USB_IN << 7U),
-        USB_ENDPOINT_BULK,
-        FS_CDC_VCOM_BULK_IN_PACKET_SIZE,
-        0U,
-    },
-    {
-        USB_CDC_VCOM_DIC_BULK_OUT_ENDPOINT_2 | (USB_OUT << 7U),
-        USB_ENDPOINT_BULK,
-        FS_CDC_VCOM_BULK_OUT_PACKET_SIZE,
-        0U,
-    },
-};
-
-/* Define interface for communication class */
-usb_device_interface_struct_t g_cdcVcomCicInterface_2[] = {{USB_CDC_VCOM_CIC_INTERFACE_2_ALTERNATE_0,
-                                                            {
-                                                                USB_CDC_VCOM_CIC_ENDPOINT_COUNT_2,
-                                                                g_cdcVcomCicEndpoints_2,
-                                                            },
-                                                            NULL}};
-
-/* Define interface for data class */
-usb_device_interface_struct_t g_cdcVcomDicInterface_2[] = {{USB_CDC_VCOM_DIC_INTERFACE_2_ALTERNATE_0,
-                                                            {
-                                                                USB_CDC_VCOM_DIC_ENDPOINT_COUNT_2,
-                                                                g_cdcVcomDicEndpoints_2,
-                                                            },
-                                                            NULL}};
-
-/* Define interfaces for virtual com */
-usb_device_interfaces_struct_t g_cdcVcomInterfaces_2[USB_CDC_VCOM_INTERFACE_COUNT_2] = {
-    {USB_CDC_VCOM_CIC_CLASS, USB_CDC_VCOM_CIC_SUBCLASS, USB_CDC_VCOM_CIC_PROTOCOL, USB_CDC_VCOM_CIC_INTERFACE_INDEX_2,
-     g_cdcVcomCicInterface_2, sizeof(g_cdcVcomCicInterface_2) / sizeof(usb_device_interface_struct_t)},
-    {USB_CDC_VCOM_DIC_CLASS, USB_CDC_VCOM_DIC_SUBCLASS, USB_CDC_VCOM_DIC_PROTOCOL, USB_CDC_VCOM_DIC_INTERFACE_INDEX_2,
-     g_cdcVcomDicInterface_2, sizeof(g_cdcVcomDicInterface_2) / sizeof(usb_device_interface_struct_t)},
-};
-
-/* Define configurations for virtual com */
-usb_device_interface_list_t g_UsbDeviceCdcVcomInterfaceList_2[USB_DEVICE_CONFIGURATION_COUNT] = {
-    {
-        USB_CDC_VCOM_INTERFACE_COUNT_2,
-        g_cdcVcomInterfaces_2,
-    },
-};
-
-/* Define class information for virtual com */
-usb_device_class_struct_t g_UsbDeviceCdcVcomConfig[2] = {
+/* Define class information for virtual com (VCOM1 only) */
+usb_device_class_struct_t g_UsbDeviceCdcVcomConfig[1] = {
     {
         g_UsbDeviceCdcVcomInterfaceList,
-        kUSB_DeviceClassTypeCdc,
-        USB_DEVICE_CONFIGURATION_COUNT,
-    },
-    {
-        g_UsbDeviceCdcVcomInterfaceList_2,
         kUSB_DeviceClassTypeCdc,
         USB_DEVICE_CONFIGURATION_COUNT,
     },
@@ -190,27 +129,25 @@ uint8_t g_UsbDeviceDescriptor[] = {
 /* Define configuration descriptor */
 USB_DMA_INIT_DATA_ALIGN(USB_DATA_ALIGN_SIZE)
 uint8_t g_UsbDeviceConfigurationDescriptor[] = {
-    /* Configuration Descriptor Size*/
+/* Configuration Descriptor Size*/
     USB_DESCRIPTOR_LENGTH_CONFIGURE,
     /* CONFIGURATION Descriptor Type */
     USB_DESCRIPTOR_TYPE_CONFIGURE,
-    /* Total length of data returned for this configuration. */
+    /* Total length: CONFIGURE + 1×VCOM1(IAD+CIC+functional+EP+DIC+2×EP) + 1×pdbulk(IF+3×EP) */
     USB_SHORT_GET_LOW(USB_DESCRIPTOR_LENGTH_CONFIGURE +
                       (USB_IAD_DESC_SIZE + USB_DESCRIPTOR_LENGTH_INTERFACE + USB_DESCRIPTOR_LENGTH_CDC_HEADER_FUNC +
                        USB_DESCRIPTOR_LENGTH_CDC_CALL_MANAG + USB_DESCRIPTOR_LENGTH_CDC_ABSTRACT +
                        USB_DESCRIPTOR_LENGTH_CDC_UNION_FUNC + USB_DESCRIPTOR_LENGTH_ENDPOINT +
                        USB_DESCRIPTOR_LENGTH_INTERFACE + USB_DESCRIPTOR_LENGTH_ENDPOINT +
-                       USB_DESCRIPTOR_LENGTH_ENDPOINT) *
-                          USB_DEVICE_CONFIG_CDC_ACM),
+                       USB_DESCRIPTOR_LENGTH_ENDPOINT) +
+                      (USB_DESCRIPTOR_LENGTH_INTERFACE + PDBULK_ENDPOINT_COUNT * USB_DESCRIPTOR_LENGTH_ENDPOINT)),
     USB_SHORT_GET_HIGH(USB_DESCRIPTOR_LENGTH_CONFIGURE +
                        (USB_IAD_DESC_SIZE + USB_DESCRIPTOR_LENGTH_INTERFACE + USB_DESCRIPTOR_LENGTH_CDC_HEADER_FUNC +
                         USB_DESCRIPTOR_LENGTH_CDC_CALL_MANAG + USB_DESCRIPTOR_LENGTH_CDC_ABSTRACT +
                         USB_DESCRIPTOR_LENGTH_CDC_UNION_FUNC + USB_DESCRIPTOR_LENGTH_ENDPOINT +
                         USB_DESCRIPTOR_LENGTH_INTERFACE + USB_DESCRIPTOR_LENGTH_ENDPOINT +
-                        USB_DESCRIPTOR_LENGTH_ENDPOINT) *
-                           USB_DEVICE_CONFIG_CDC_ACM),
-    /* the two cdc interface have almost same interface attribute except for some number index difference etc, so we
-       could multiply by USB_DEVICE_CONFIG_CDC_ACM when calculate length*/
+                        USB_DESCRIPTOR_LENGTH_ENDPOINT) +
+                       (USB_DESCRIPTOR_LENGTH_INTERFACE + PDBULK_ENDPOINT_COUNT * USB_DESCRIPTOR_LENGTH_ENDPOINT)),
     /* Number of interfaces supported by this configuration */
     USB_INTERFACE_COUNT,
     /* Value to use as an argument to the SetConfiguration() request to select this configuration */
@@ -220,18 +157,18 @@ uint8_t g_UsbDeviceConfigurationDescriptor[] = {
     /* Configuration characteristics D7: Reserved (set to one) D6: Self-powered D5: Remote Wakeup D4...0: Reserved
        (reset to zero) */
     (USB_DESCRIPTOR_CONFIGURE_ATTRIBUTE_D7_MASK) |
-#if defined(USB_DEVICE_CONFIG_SELF_POWER) && (USB_DEVICE_CONFIG_SELF_POWER > 0U)
-    (1U << USB_DESCRIPTOR_CONFIGURE_ATTRIBUTE_SELF_POWERED_SHIFT) |
-#endif
-#if defined(USB_DEVICE_CONFIG_REMOTE_WAKEUP) && (USB_DEVICE_CONFIG_REMOTE_WAKEUP > 0U)
-    (1U << USB_DESCRIPTOR_CONFIGURE_ATTRIBUTE_REMOTE_WAKEUP_SHIFT) |
-#endif
-     0U,
+        #if defined(USB_DEVICE_CONFIG_SELF_POWER) && (USB_DEVICE_CONFIG_SELF_POWER > 0U)
+                (1U << USB_DESCRIPTOR_CONFIGURE_ATTRIBUTE_SELF_POWERED_SHIFT) |
+        #endif
+        #if defined(USB_DEVICE_CONFIG_REMOTE_WAKEUP) && (USB_DEVICE_CONFIG_REMOTE_WAKEUP > 0U)
+                (1U << USB_DESCRIPTOR_CONFIGURE_ATTRIBUTE_REMOTE_WAKEUP_SHIFT) |
+        #endif
+        0U,
     /* Maximum power consumption of the USB * device from the bus in this specific * configuration when the device is
        fully * operational. Expressed in 2 mA units *  (i.e., 50 = 100 mA).  */
     USB_DEVICE_MAX_POWER,
 
-    /* Interface Association Descriptor */
+/* Interface Association Descriptor */
     /* Size of this descriptor in bytes */
     USB_IAD_DESC_SIZE,
     /* INTERFACE_ASSOCIATION Descriptor Type  */
@@ -247,16 +184,17 @@ uint8_t g_UsbDeviceConfigurationDescriptor[] = {
     /* The Function string descriptor index */
     0x02,
 
-    /* Interface Descriptor */
+/* Interface Descriptor */
     USB_DESCRIPTOR_LENGTH_INTERFACE, USB_DESCRIPTOR_TYPE_INTERFACE, USB_CDC_VCOM_CIC_INTERFACE_INDEX, USB_CDC_VCOM_CIC_INTERFACE_ALTERNATE_0,
     USB_CDC_VCOM_CIC_ENDPOINT_COUNT, USB_CDC_VCOM_CIC_CLASS, USB_CDC_VCOM_CIC_SUBCLASS, USB_CDC_VCOM_CIC_PROTOCOL, 0x00,
 
-    /* CDC Class-Specific descriptor */
+/* CDC Class-Specific descriptor */
     USB_DESCRIPTOR_LENGTH_CDC_HEADER_FUNC, /* Size of this descriptor in bytes */
     USB_DESCRIPTOR_TYPE_CDC_CS_INTERFACE,  /* CS_INTERFACE Descriptor Type */
     USB_CDC_HEADER_FUNC_DESC, 0x10,
     0x01, /* USB Class Definitions for Communications the Communication specification version 1.10 */
 
+/* Call Management Class-Specific descriptor */
     USB_DESCRIPTOR_LENGTH_CDC_CALL_MANAG, /* Size of this descriptor in bytes */
     USB_DESCRIPTOR_TYPE_CDC_CS_INTERFACE, /* CS_INTERFACE Descriptor Type */
     USB_CDC_CALL_MANAGEMENT_FUNC_DESC,
@@ -264,6 +202,7 @@ uint8_t g_UsbDeviceConfigurationDescriptor[] = {
              management information over a Data Class Interface 0 */
     0x01, /* Indicates multiplexed commands are handled via data interface */
 
+/* Abstract Control Management Class-Specific descriptor */
     USB_DESCRIPTOR_LENGTH_CDC_ABSTRACT,   /* Size of this descriptor in bytes */
     USB_DESCRIPTOR_TYPE_CDC_CS_INTERFACE, /* CS_INTERFACE Descriptor Type */
     USB_CDC_ABSTRACT_CONTROL_FUNC_DESC,
@@ -271,101 +210,69 @@ uint8_t g_UsbDeviceConfigurationDescriptor[] = {
              Get_Comm_Feature 0, Bit 1: Whether device supports the request combination of Set_Line_Coding,
              Set_Control_Line_State, Get_Line_Coding, and the notification Serial_State 1, Bit ...  */
 
+/* Union Class-Specific descriptor */
     USB_DESCRIPTOR_LENGTH_CDC_UNION_FUNC, /* Size of this descriptor in bytes */
     USB_DESCRIPTOR_TYPE_CDC_CS_INTERFACE, /* CS_INTERFACE Descriptor Type */
     USB_CDC_UNION_FUNC_DESC,
     USB_CDC_VCOM_CIC_INTERFACE_INDEX, /* The interface number of the Communications or Data Class interface  */
     USB_CDC_VCOM_DIC_INTERFACE_INDEX, /* Interface number of subordinate interface in the Union  */
 
-    /*Notification Endpoint descriptor */
+/* Notification Endpoint descriptor */
     USB_DESCRIPTOR_LENGTH_ENDPOINT, USB_DESCRIPTOR_TYPE_ENDPOINT,
     USB_CDC_VCOM_CIC_INTERRUPT_IN_ENDPOINT | (USB_IN << 7U), USB_ENDPOINT_INTERRUPT,
     USB_SHORT_GET_LOW(FS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE), USB_SHORT_GET_HIGH(FS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE),
     FS_CDC_VCOM_INTERRUPT_IN_INTERVAL,
 
-    /* Data Interface Descriptor */
+/* Data Interface Descriptor */
     USB_DESCRIPTOR_LENGTH_INTERFACE, USB_DESCRIPTOR_TYPE_INTERFACE, USB_CDC_VCOM_DIC_INTERFACE_INDEX, USB_CDC_VCOM_DIC_INTERFACE_ALTERNATE_0,
     USB_CDC_VCOM_DIC_ENDPOINT_COUNT, USB_CDC_VCOM_DIC_CLASS, USB_CDC_VCOM_DIC_SUBCLASS, USB_CDC_VCOM_DIC_PROTOCOL,
     0x00, /* Interface Description String Index*/
 
-    /*Bulk IN Endpoint descriptor */
+/* Bulk IN Endpoint descriptor */
     USB_DESCRIPTOR_LENGTH_ENDPOINT, USB_DESCRIPTOR_TYPE_ENDPOINT, USB_CDC_VCOM_DIC_BULK_IN_ENDPOINT | (USB_IN << 7U),
     USB_ENDPOINT_BULK, USB_SHORT_GET_LOW(FS_CDC_VCOM_BULK_IN_PACKET_SIZE),
     USB_SHORT_GET_HIGH(FS_CDC_VCOM_BULK_IN_PACKET_SIZE), 0x00, /* The polling interval value is every 0 Frames */
 
-    /*Bulk OUT Endpoint descriptor */
+/* Bulk OUT Endpoint descriptor */
     USB_DESCRIPTOR_LENGTH_ENDPOINT, USB_DESCRIPTOR_TYPE_ENDPOINT, USB_CDC_VCOM_DIC_BULK_OUT_ENDPOINT | (USB_OUT << 7U),
     USB_ENDPOINT_BULK, USB_SHORT_GET_LOW(FS_CDC_VCOM_BULK_OUT_PACKET_SIZE),
     USB_SHORT_GET_HIGH(FS_CDC_VCOM_BULK_OUT_PACKET_SIZE), 0x00, /* The polling interval value is every 0 Frames */
 
-    /*****VCOM_2 descriptor*****/
-    /* Interface Association Descriptor */
-    /* Size of this descriptor in bytes */
-    USB_IAD_DESC_SIZE,
-    /* INTERFACE_ASSOCIATION Descriptor Type  */
-    USB_DESCRIPTOR_TYPE_INTERFACE_ASSOCIATION,
-    /* The first interface number associated with this function */
-    0x02,
-    /* The number of contiguous interfaces associated with this function */
-    0x02,
-    /* The function belongs to the Communication Device/Interface Class  */
-    USB_CDC_VCOM_CIC_CLASS, USB_CDC_VCOM_CIC_SUBCLASS,
-    /* The function uses the No class specific protocol required Protocol  */
-    0x00,
-    /* The Function string descriptor index */
-    0x02,
-    /* CDC Interface Descriptor */
-    USB_DESCRIPTOR_LENGTH_INTERFACE, USB_DESCRIPTOR_TYPE_INTERFACE, USB_CDC_VCOM_CIC_INTERFACE_INDEX_2, USB_CDC_VCOM_CIC_INTERFACE_2_ALTERNATE_0,
-    USB_CDC_VCOM_CIC_ENDPOINT_COUNT_2, USB_CDC_VCOM_CIC_CLASS, USB_CDC_VCOM_CIC_SUBCLASS, USB_CDC_VCOM_CIC_PROTOCOL,
-    0x00,
+/***** PD-Bulk custom interface (replaces VCOM_2) *****/
+/* Interface Descriptor – single vendor-specific interface, 3 endpoints */
+    USB_DESCRIPTOR_LENGTH_INTERFACE, /* bLength           */
+    USB_DESCRIPTOR_TYPE_INTERFACE,   /* bDescriptorType   */
+    PDBULK_INTERFACE_INDEX,          /* bInterfaceNumber  = 2 */
+    PDBULK_INTERFACE_ALTERNATE_0,    /* bAlternateSetting = 0 */
+    PDBULK_ENDPOINT_COUNT,           /* bNumEndpoints     = 3 */
+    PDBULK_CLASS,                    /* bInterfaceClass   = 0xFF (vendor) */
+    PDBULK_SUBCLASS,                 /* bInterfaceSubClass= 0x00 */
+    PDBULK_PROTOCOL,                 /* bInterfaceProtocol= 0x00 */
+    PDBULK_INTERFACE_STRING_IDX,     /* iInterface        = 0 */
 
-    /* CDC Class-Specific descriptor */
-    USB_DESCRIPTOR_LENGTH_CDC_HEADER_FUNC, /* Size of this descriptor in bytes */
-    USB_DESCRIPTOR_TYPE_CDC_CS_INTERFACE,  /* CS_INTERFACE Descriptor Type */
-    USB_CDC_HEADER_FUNC_DESC, 0x10,
-    0x01, /* USB Class Definitions for Communications the Communication specification version 1.10 */
-
-    USB_DESCRIPTOR_LENGTH_CDC_CALL_MANAG, /* Size of this descriptor in bytes */
-    USB_DESCRIPTOR_TYPE_CDC_CS_INTERFACE, /* CS_INTERFACE Descriptor Type */
-    USB_CDC_CALL_MANAGEMENT_FUNC_DESC,
-    0x01, /*Bit 0: Whether device handle call management itself 1, Bit 1: Whether device can send/receive call
-             management information over a Data Class Interface 0 */
-    0x01, /* Indicates multiplexed commands are handled via data interface */
-
-    USB_DESCRIPTOR_LENGTH_CDC_ABSTRACT,   /* Size of this descriptor in bytes */
-    USB_DESCRIPTOR_TYPE_CDC_CS_INTERFACE, /* CS_INTERFACE Descriptor Type */
-    USB_CDC_ABSTRACT_CONTROL_FUNC_DESC,
-    0x06, /* Bit 0: Whether device supports the request combination of Set_Comm_Feature, Clear_Comm_Feature, and
-             Get_Comm_Feature 0, Bit 1: Whether device supports the request combination of Set_Line_Coding,
-             Set_Control_Line_State, Get_Line_Coding, and the notification Serial_State 1, Bit ...  */
-
-    USB_DESCRIPTOR_LENGTH_CDC_UNION_FUNC, /* Size of this descriptor in bytes */
-    USB_DESCRIPTOR_TYPE_CDC_CS_INTERFACE, /* CS_INTERFACE Descriptor Type */
-    USB_CDC_UNION_FUNC_DESC,
-    USB_CDC_VCOM_CIC_INTERFACE_INDEX_2, /* The interface number of the Communications or Data Class interface  */
-    USB_CDC_VCOM_DIC_INTERFACE_INDEX_2, /* Interface number of subordinate interface in the Union  */
-
-    /*Notification Endpoint descriptor */
+/* Interrupt IN endpoint – control / notification channel (EP3, 0x83) */
     USB_DESCRIPTOR_LENGTH_ENDPOINT, USB_DESCRIPTOR_TYPE_ENDPOINT,
-    USB_CDC_VCOM_CIC_INTERRUPT_IN_ENDPOINT_2 | (USB_IN << 7U), USB_ENDPOINT_INTERRUPT,
-    USB_SHORT_GET_LOW(FS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE_2),
-    USB_SHORT_GET_HIGH(FS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE_2), FS_CDC_VCOM_INTERRUPT_IN_INTERVAL_2,
+    PDBULK_CTRL_IN_EP | (USB_IN << 7U), /* bEndpointAddress  = 0x83 */
+    USB_ENDPOINT_INTERRUPT,             /* bmAttributes      */
+    USB_SHORT_GET_LOW(PDBULK_FS_CTRL_IN_PACKET_SIZE),
+    USB_SHORT_GET_HIGH(PDBULK_FS_CTRL_IN_PACKET_SIZE),
+    PDBULK_FS_CTRL_IN_INTERVAL, /* bInterval         */
 
-    /* Data Interface Descriptor */
-    USB_DESCRIPTOR_LENGTH_INTERFACE, USB_DESCRIPTOR_TYPE_INTERFACE, USB_CDC_VCOM_DIC_INTERFACE_INDEX_2, USB_CDC_VCOM_DIC_INTERFACE_2_ALTERNATE_0,
-    USB_CDC_VCOM_DIC_ENDPOINT_COUNT_2, USB_CDC_VCOM_DIC_CLASS, USB_CDC_VCOM_DIC_SUBCLASS, USB_CDC_VCOM_DIC_PROTOCOL,
-    0x00, /* Interface Description String Index*/
-
-    /*Bulk IN Endpoint descriptor */
-    USB_DESCRIPTOR_LENGTH_ENDPOINT, USB_DESCRIPTOR_TYPE_ENDPOINT, USB_CDC_VCOM_DIC_BULK_IN_ENDPOINT_2 | (USB_IN << 7U),
-    USB_ENDPOINT_BULK, USB_SHORT_GET_LOW(FS_CDC_VCOM_BULK_IN_PACKET_SIZE_2),
-    USB_SHORT_GET_HIGH(FS_CDC_VCOM_BULK_IN_PACKET_SIZE_2), 0x00, /* The polling interval value is every 0 Frames */
-
-    /*Bulk OUT Endpoint descriptor */
+/* Bulk IN endpoint – data device→host (EP4 IN, 0x84) */
     USB_DESCRIPTOR_LENGTH_ENDPOINT, USB_DESCRIPTOR_TYPE_ENDPOINT,
-    USB_CDC_VCOM_DIC_BULK_OUT_ENDPOINT_2 | (USB_OUT << 7U), USB_ENDPOINT_BULK,
-    USB_SHORT_GET_LOW(FS_CDC_VCOM_BULK_OUT_PACKET_SIZE_2), USB_SHORT_GET_HIGH(FS_CDC_VCOM_BULK_OUT_PACKET_SIZE_2),
-    0x00, /* The polling interval value is every 0 Frames */
+    PDBULK_DATA_IN_EP | (USB_IN << 7U), /* bEndpointAddress  = 0x84 */
+    USB_ENDPOINT_BULK,                  /* bmAttributes      */
+    USB_SHORT_GET_LOW(PDBULK_FS_BULK_PACKET_SIZE),
+    USB_SHORT_GET_HIGH(PDBULK_FS_BULK_PACKET_SIZE),
+    0x00, /* bInterval (ignored for bulk) */
+
+/* Bulk OUT endpoint – data host→device (EP4 OUT, 0x04) */
+    USB_DESCRIPTOR_LENGTH_ENDPOINT, USB_DESCRIPTOR_TYPE_ENDPOINT,
+    PDBULK_DATA_OUT_EP | (USB_OUT << 7U), /* bEndpointAddress  = 0x04 */
+    USB_ENDPOINT_BULK,                    /* bmAttributes      */
+    USB_SHORT_GET_LOW(PDBULK_FS_BULK_PACKET_SIZE),
+    USB_SHORT_GET_HIGH(PDBULK_FS_BULK_PACKET_SIZE),
+    0x00, /* bInterval (ignored for bulk) */
 };
 #if (defined(USB_DEVICE_CONFIG_CV_TEST) && (USB_DEVICE_CONFIG_CV_TEST > 0U))
 USB_DMA_INIT_DATA_ALIGN(USB_DATA_ALIGN_SIZE)
@@ -395,86 +302,102 @@ uint8_t g_UsbDeviceString0[] = {
 
 USB_DMA_INIT_DATA_ALIGN(USB_DATA_ALIGN_SIZE)
 uint8_t g_UsbDeviceString1[] = {
-    2U + 2U * 18U, USB_DESCRIPTOR_TYPE_STRING,
-    'N',           0x00U,
-    'X',           0x00U,
-    'P',           0x00U,
-    ' ',           0x00U,
-    'S',           0x00U,
-    'E',           0x00U,
-    'M',           0x00U,
-    'I',           0x00U,
-    'C',           0x00U,
-    'O',           0x00U,
-    'N',           0x00U,
-    'D',           0x00U,
-    'U',           0x00U,
-    'C',           0x00U,
-    'T',           0x00U,
-    'O',           0x00U,
-    'R',           0x00U,
-    'S',           0x00U,
+    2U + 2U * 18U,
+    USB_DESCRIPTOR_TYPE_STRING,
+    'N',
+    0x00U,
+    'X',
+    0x00U,
+    'P',
+    0x00U,
+    ' ',
+    0x00U,
+    'S',
+    0x00U,
+    'E',
+    0x00U,
+    'M',
+    0x00U,
+    'I',
+    0x00U,
+    'C',
+    0x00U,
+    'O',
+    0x00U,
+    'N',
+    0x00U,
+    'D',
+    0x00U,
+    'U',
+    0x00U,
+    'C',
+    0x00U,
+    'T',
+    0x00U,
+    'O',
+    0x00U,
+    'R',
+    0x00U,
+    'S',
+    0x00U,
 };
 
 USB_DMA_INIT_DATA_ALIGN(USB_DATA_ALIGN_SIZE)
 uint8_t g_UsbDeviceString2[] = {2U + 2U * 18U, USB_DESCRIPTOR_TYPE_STRING,
-                                'U',           0,
-                                'S',           0,
-                                'B',           0,
-                                ' ',           0,
-                                'C',           0,
-                                'O',           0,
-                                'M',           0,
-                                'P',           0,
-                                'O',           0,
-                                'S',           0,
-                                'I',           0,
-                                'T',           0,
-                                'E',           0,
-                                ' ',           0,
-                                'D',           0,
-                                'E',           0,
-                                'M',           0,
-                                'O',           0};
+                                'U', 0,
+                                'S', 0,
+                                'B', 0,
+                                ' ', 0,
+                                'C', 0,
+                                'O', 0,
+                                'M', 0,
+                                'P', 0,
+                                'O', 0,
+                                'S', 0,
+                                'I', 0,
+                                'T', 0,
+                                'E', 0,
+                                ' ', 0,
+                                'D', 0,
+                                'E', 0,
+                                'M', 0,
+                                'O', 0};
 
 USB_DMA_INIT_DATA_ALIGN(USB_DATA_ALIGN_SIZE)
 uint8_t g_UsbDeviceString3[] = {2U + 2U * 16U, USB_DESCRIPTOR_TYPE_STRING,
-                                '0',           0x00U,
-                                '1',           0x00U,
-                                '2',           0x00U,
-                                '3',           0x00U,
-                                '4',           0x00U,
-                                '5',           0x00U,
-                                '6',           0x00U,
-                                '7',           0x00U,
-                                '8',           0x00U,
-                                '9',           0x00U,
-                                'A',           0x00U,
-                                'B',           0x00U,
-                                'C',           0x00U,
-                                'D',           0x00U,
-                                'E',           0x00U,
-                                'F',           0x00U};
+                                '0', 0x00U,
+                                '1', 0x00U,
+                                '2', 0x00U,
+                                '3', 0x00U,
+                                '4', 0x00U,
+                                '5', 0x00U,
+                                '6', 0x00U,
+                                '7', 0x00U,
+                                '8', 0x00U,
+                                '9', 0x00U,
+                                'A', 0x00U,
+                                'B', 0x00U,
+                                'C', 0x00U,
+                                'D', 0x00U,
+                                'E', 0x00U,
+                                'F', 0x00U};
 
 USB_DMA_INIT_DATA_ALIGN(USB_DATA_ALIGN_SIZE)
 uint8_t g_UsbDeviceString4[] = {2U + 2U * 17U, USB_DESCRIPTOR_TYPE_STRING,
-                                'M',           0,
-                                'C',           0,
-                                'U',           0,
-                                ' ',           0,
-                                'C',           0,
-                                'D',           0,
-                                'C',           0,
-                                ' ',           0,
-                                'C',           0,
-                                'D',           0,
-                                'C',           0,
-                                '2',           0,
-                                ' ',           0,
-                                'D',           0,
-                                'E',           0,
-                                'M',           0,
-                                'O',           0};
+                                'M', 0,
+                                'C', 0,
+                                'U', 0,
+                                ' ', 0,
+                                'C', 0,
+                                'D', 0,
+                                'C', 0,
+                                ' ', 0,
+                                'P', 0,
+                                'D', 0,
+                                'B', 0,
+                                'U', 0,
+                                'L', 0,
+                                'K', 0};
 
 /* Define string descriptor size */
 uint32_t g_UsbDeviceStringDescriptorLength[USB_DEVICE_STRING_COUNT] = {
@@ -569,7 +492,7 @@ usb_status_t USB_DeviceGetStringDescriptor(usb_device_handle handle,
     }
     else
     {
-        uint8_t langId    = 0;
+        uint8_t langId = 0;
         uint8_t langIndex = USB_DEVICE_STRING_COUNT;
 
         for (; langId < USB_DEVICE_LANGUAGE_COUNT; langId++)
@@ -648,29 +571,32 @@ usb_status_t USB_DeviceSetSpeed(usb_device_handle handle, uint8_t speed)
                 {
                     USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(HS_CDC_VCOM_BULK_OUT_PACKET_SIZE, ptr1->endpoint.wMaxPacketSize);
                 }
-                else if ((USB_CDC_VCOM_CIC_INTERRUPT_IN_ENDPOINT_2 ==
+                /* pdbulk: Interrupt IN ctrl (EP3) */
+                else if ((PDBULK_CTRL_IN_EP ==
                           (ptr1->endpoint.bEndpointAddress & USB_ENDPOINT_NUMBER_MASK)) &&
                          ((ptr1->endpoint.bEndpointAddress & USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_MASK) ==
                           USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_IN))
                 {
-                    ptr1->endpoint.bInterval = HS_CDC_VCOM_INTERRUPT_IN_INTERVAL_2;
-                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(HS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE_2,
+                    ptr1->endpoint.bInterval = PDBULK_HS_CTRL_IN_INTERVAL;
+                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(PDBULK_HS_CTRL_IN_PACKET_SIZE,
                                                        ptr1->endpoint.wMaxPacketSize);
                 }
-                else if ((USB_CDC_VCOM_DIC_BULK_IN_ENDPOINT_2 ==
+                /* pdbulk: Bulk IN data (EP4 IN) */
+                else if ((PDBULK_DATA_IN_EP ==
                           (ptr1->endpoint.bEndpointAddress & USB_ENDPOINT_NUMBER_MASK)) &&
                          ((ptr1->endpoint.bEndpointAddress & USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_MASK) ==
                           USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_IN))
                 {
-                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(HS_CDC_VCOM_BULK_IN_PACKET_SIZE_2,
+                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(PDBULK_HS_BULK_PACKET_SIZE,
                                                        ptr1->endpoint.wMaxPacketSize);
                 }
-                else if ((USB_CDC_VCOM_DIC_BULK_OUT_ENDPOINT_2 ==
+                /* pdbulk: Bulk OUT data (EP4 OUT) */
+                else if ((PDBULK_DATA_OUT_EP ==
                           (ptr1->endpoint.bEndpointAddress & USB_ENDPOINT_NUMBER_MASK)) &&
                          ((ptr1->endpoint.bEndpointAddress & USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_MASK) ==
                           USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_OUT))
                 {
-                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(HS_CDC_VCOM_BULK_OUT_PACKET_SIZE_2,
+                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(PDBULK_HS_BULK_PACKET_SIZE,
                                                        ptr1->endpoint.wMaxPacketSize);
                 }
                 else
@@ -702,29 +628,32 @@ usb_status_t USB_DeviceSetSpeed(usb_device_handle handle, uint8_t speed)
                 {
                     USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(FS_CDC_VCOM_BULK_OUT_PACKET_SIZE, ptr1->endpoint.wMaxPacketSize);
                 }
-                else if ((USB_CDC_VCOM_CIC_INTERRUPT_IN_ENDPOINT_2 ==
+                /* pdbulk: Interrupt IN ctrl (EP5) */
+                else if ((PDBULK_CTRL_IN_EP ==
                           (ptr1->endpoint.bEndpointAddress & USB_ENDPOINT_NUMBER_MASK)) &&
                          ((ptr1->endpoint.bEndpointAddress & USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_MASK) ==
                           USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_IN))
                 {
-                    ptr1->endpoint.bInterval = FS_CDC_VCOM_INTERRUPT_IN_INTERVAL_2;
-                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(FS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE_2,
+                    ptr1->endpoint.bInterval = PDBULK_FS_CTRL_IN_INTERVAL;
+                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(PDBULK_FS_CTRL_IN_PACKET_SIZE,
                                                        ptr1->endpoint.wMaxPacketSize);
                 }
-                else if ((USB_CDC_VCOM_DIC_BULK_IN_ENDPOINT_2 ==
+                /* pdbulk: Bulk IN data (EP6 IN) */
+                else if ((PDBULK_DATA_IN_EP ==
                           (ptr1->endpoint.bEndpointAddress & USB_ENDPOINT_NUMBER_MASK)) &&
                          ((ptr1->endpoint.bEndpointAddress & USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_MASK) ==
                           USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_IN))
                 {
-                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(FS_CDC_VCOM_BULK_IN_PACKET_SIZE_2,
+                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(PDBULK_FS_BULK_PACKET_SIZE,
                                                        ptr1->endpoint.wMaxPacketSize);
                 }
-                else if ((USB_CDC_VCOM_DIC_BULK_OUT_ENDPOINT_2 ==
+                /* pdbulk: Bulk OUT data (EP6 OUT) */
+                else if ((PDBULK_DATA_OUT_EP ==
                           (ptr1->endpoint.bEndpointAddress & USB_ENDPOINT_NUMBER_MASK)) &&
                          ((ptr1->endpoint.bEndpointAddress & USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_MASK) ==
                           USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_OUT))
                 {
-                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(FS_CDC_VCOM_BULK_OUT_PACKET_SIZE_2,
+                    USB_SHORT_TO_LITTLE_ENDIAN_ADDRESS(PDBULK_FS_BULK_PACKET_SIZE,
                                                        ptr1->endpoint.wMaxPacketSize);
                 }
                 else
@@ -740,12 +669,12 @@ usb_status_t USB_DeviceSetSpeed(usb_device_handle handle, uint8_t speed)
         if (USB_SPEED_HIGH == speed)
         {
             g_cdcVcomCicEndpoints[i].maxPacketSize = HS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE;
-            g_cdcVcomCicEndpoints[i].interval      = HS_CDC_VCOM_INTERRUPT_IN_INTERVAL;
+            g_cdcVcomCicEndpoints[i].interval = HS_CDC_VCOM_INTERRUPT_IN_INTERVAL;
         }
         else
         {
             g_cdcVcomCicEndpoints[i].maxPacketSize = FS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE;
-            g_cdcVcomCicEndpoints[i].interval      = FS_CDC_VCOM_INTERRUPT_IN_INTERVAL;
+            g_cdcVcomCicEndpoints[i].interval = FS_CDC_VCOM_INTERRUPT_IN_INTERVAL;
         }
     }
 
@@ -775,45 +704,8 @@ usb_status_t USB_DeviceSetSpeed(usb_device_handle handle, uint8_t speed)
         }
     }
 
-    for (int i = 0; i < USB_CDC_VCOM_CIC_ENDPOINT_COUNT_2; i++)
-    {
-        if (USB_SPEED_HIGH == speed)
-        {
-            g_cdcVcomCicEndpoints_2[i].maxPacketSize = HS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE_2;
-            g_cdcVcomCicEndpoints_2[i].interval      = HS_CDC_VCOM_INTERRUPT_IN_INTERVAL_2;
-        }
-        else
-        {
-            g_cdcVcomCicEndpoints_2[i].maxPacketSize = FS_CDC_VCOM_INTERRUPT_IN_PACKET_SIZE_2;
-            g_cdcVcomCicEndpoints_2[i].interval      = FS_CDC_VCOM_INTERRUPT_IN_INTERVAL_2;
-        }
-    }
-
-    for (int i = 0; i < USB_CDC_VCOM_DIC_ENDPOINT_COUNT_2; i++)
-    {
-        if (USB_SPEED_HIGH == speed)
-        {
-            if (g_cdcVcomDicEndpoints_2[i].endpointAddress & USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_MASK)
-            {
-                g_cdcVcomDicEndpoints_2[i].maxPacketSize = HS_CDC_VCOM_BULK_IN_PACKET_SIZE_2;
-            }
-            else
-            {
-                g_cdcVcomDicEndpoints_2[i].maxPacketSize = HS_CDC_VCOM_BULK_OUT_PACKET_SIZE_2;
-            }
-        }
-        else
-        {
-            if (g_cdcVcomDicEndpoints_2[i].endpointAddress & USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_MASK)
-            {
-                g_cdcVcomDicEndpoints_2[i].maxPacketSize = FS_CDC_VCOM_BULK_IN_PACKET_SIZE_2;
-            }
-            else
-            {
-                g_cdcVcomDicEndpoints_2[i].maxPacketSize = FS_CDC_VCOM_BULK_OUT_PACKET_SIZE_2;
-            }
-        }
-    }
+    /* Update pdbulk endpoint structures */
+    USB_DevicePdBulkSetSpeed(handle, speed);
 
     return kStatus_USB_Success;
 }

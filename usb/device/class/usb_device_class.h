@@ -35,6 +35,10 @@ typedef enum _usb_usb_device_class_type
     kUSB_DeviceClassTypePrinter,
     kUSB_DeviceClassTypeDfu,
     kUSB_DeviceClassTypeCcid,
+#if ((defined(USB_DEVICE_CONFIG_PDBULK)) && (USB_DEVICE_CONFIG_PDBULK > 0U))
+    /* Vendor-specific PD-Bulk class (0xFF matches PDBULK_CLASS in the descriptor). */
+    kUSB_DeviceClassTypePdBulk = 0xFF,
+#endif
 } usb_device_class_type_t;
 
 /*! @brief Available common class events. */

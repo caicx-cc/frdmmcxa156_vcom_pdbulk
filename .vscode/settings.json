@@ -22,6 +22,7 @@
     "cortex-debug.variableUseNaturalFormat": false,
     "C_Cpp.files.exclude": {
         "**/Debug": true,
-        "**/Release": true
+        "**/Release": true,
+        "**/mybulk": true
     }
 }
